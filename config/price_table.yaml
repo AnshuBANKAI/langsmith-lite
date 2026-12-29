@@ -1,0 +1,42 @@
+version: "2026-12-28"
+currency: "USD"
+unit_tokens: 1000000
+
+models:
+  gemini-3.8-flash:
+    - effective_from: "2026-09-02"
+      input: 0.75
+      cached_input: 0.075
+      output: 3.75
+      reasoning: 3.75
+    - effective_from: "2027-01-01"
+      input: 1.50
+      cached_input: 0.15
+      output: 7.50
+      reasoning: 7.50
+
+  gemini-3.6-flash:
+    - effective_from: "2026-09-01"
+      input: 0.75
+      cached_input: 0.075
+      output: 3.75
+      reasoning: 3.75
+    - effective_from: "2027-01-01"
+      input: 1.50
+      cached_input: 0.15
+      output: 7.50
+      reasoning: 7.50
+
+  gemini-3.5-flash-lite:
+    - effective_from: "2026-01-01"
+      input: 0.30
+      cached_input: 0.03
+      output: 2.50
+      reasoning: 2.50
+
+  gemini-3.1-flash-lite:
+    - effective_from: "2026-01-01"
+      input: 0.25
+      cached_input: 0.025
+      output: 1.50
+      reasoning: 1.50

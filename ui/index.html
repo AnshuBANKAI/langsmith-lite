@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangSmith Lite</title>
+  <style>
+    :root { --bg:#0f1117; --card:#171a23; --border:#2a2f3d; --text:#e6e9f0; --muted:#8b93a7; --accent:#6c8cff; --pass:#22c55e; --warn:#f59e0b; --fail:#ef4444; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    h1 { margin: 0; font-size: 18px; }
+    h2 { margin: 0 0 10px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .grid { display: grid; grid-template-columns: 340px 1fr; gap: 16px; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    input, button { background: #0f1117; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+    button { background: var(--accent); border: none; color: #fff; cursor: pointer; font-weight: 600; }
+    button:hover { opacity: .9; }
+    .trace-item { padding: 9px; border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 6px; }
+    .trace-item:hover { background: #1f2431; }
+    .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .span { border-left: 2px solid var(--accent); margin: 8px 0 8px 14px; padding-left: 10px; }
+    .span.error { border-left-color: var(--fail); }
+    pre { background: #0b0d12; padding: 8px; border-radius: 6px; overflow-x: auto; font-size: 12px; color: #cbd5e1; margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 7px 8px; text-align: left; }
+    .badge { padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+    .pass { background: rgba(34,197,94,.18); color: var(--pass); }
+    .warn { background: rgba(245,158,11,.18); color: var(--warn); }
+    .fail { background: rgba(239,68,68,.18); color: var(--fail); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LangSmith Lite</h1>
+    <div class="row">
+      <input id="projectId" value="demo-support" placeholder="project_id" />
+      <button onclick="loadTraces()">Refresh Traces</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Recent Traces</h2>
+      <div id="traceList" class="meta">Click "Refresh Traces" to load.</div>
+    </div>
+    <div class="card">
+      <h2>Trace Tree</h2>
+      <div id="traceDetail" class="meta">Select a trace on the left to inspect its spans.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>A/B Regression Gate (/v1/ci/check)</h2>
+    <div class="row">
+      <input id="expA" placeholder="Experiment A UUID" style="width:290px" />
+      <input id="expB" placeholder="Experiment B UUID" style="width:290px" />
+      <button onclick="runCheck()">Compare A vs B</button>
+    </div>
+    <div id="ciOutput" class="meta" style="margin-top:10px;"></div>
+  </div>
+
+<script>
+const API = window.location.origin;
+
+async function loadTraces() {
+  const project = document.getElementById("projectId").value || "default";
+  const res = await fetch(`${API}/v1/traces?project_id=${encodeURIComponent(project)}`);
+  const data = await res.json();
+  const el = document.getElementById("traceList");
+  if (!data.traces?.length) { el.innerHTML = "No traces yet."; return; }
+  el.innerHTML = data.traces.map(t => `
+    <div class="trace-item" onclick="loadTrace('${t.trace_id}')">
+      <div><strong>${t.root_name || "trace"}</strong> ${t.has_error ? '<span class="badge fail">ERR</span>' : ''}</div>
+      <div class="meta">${t.span_count} spans · ${t.input_tokens}/${t.output_tokens} tok · $${Number(t.total_cost_usd).toFixed(5)}</div>
+      <div class="meta">${t.trace_id.slice(0, 16)}…</div>
+    </div>
+  `).join("");
+}
+
+function renderSpan(s) {
+  const children = (s.children || []).map(renderSpan).join("");
+  return `
+    <div class="span ${s.status === 'error' ? 'error' : ''}">
+      <div><strong>${s.name}</strong> <span class="meta">(${s.kind} · ${s.latency_ms} ms · ${s.gen_ai_usage_input_tokens}/${s.gen_ai_usage_output_tokens} tok · $${Number(s.cost_usd || 0).toFixed(6)})</span></div>
+      ${s.error_message ? `<div class="meta" style="color:var(--fail)">${s.error_message}</div>` : ""}
+      <pre>in: ${JSON.stringify(s.input_data, null, 2)}</pre>
+      <pre>out: ${JSON.stringify(s.output_data, null, 2)}</pre>
+      ${children}
+    </div>`;
+}
+
+async function loadTrace(traceId) {
+  const res = await fetch(`${API}/v1/traces/${traceId}`);
+  const data = await res.json();
+  document.getElementById("traceDetail").innerHTML =
+    `<div class="meta">trace_id: ${data.trace_id} (${data.span_count} spans)</div>` +
+    data.roots.map(renderSpan).join("");
+}
+
+async function runCheck() {
+  const a = document.getElementById("expA").value.trim();
+  const b = document.getElementById("expB").value.trim();
+  const out = document.getElementById("ciOutput");
+  if (!a || !b) { out.textContent = "Enter both Experiment A and B UUIDs."; return; }
+  const res = await fetch(`${API}/v1/ci/check`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ experiment_a_id: a, experiment_b_id: b, label_a: "A", label_b: "B" }),
+  });
+  const data = await res.json();
+  if (!res.ok) { out.textContent = data.detail || "Check failed"; return; }
+  const qRows = Object.entries(data.quality || {}).map(([k, q]) => `
+    <tr><td>${k}</td><td>${q.mean_a.toFixed(3)}</td><td>${q.mean_b.toFixed(3)}</td>
+    <td>${q.mean_diff >= 0 ? "+" : ""}${q.mean_diff.toFixed(3)}</td>
+    <td>[${q.ci_low.toFixed(3)}, ${q.ci_high.toFixed(3)}]</td><td>${q.signal}</td></tr>`).join("");
+  const l = data.latency_ms, c = data.cost_usd;
+  out.innerHTML = `
+    <div>Verdict: <span class="badge ${data.verdict}">${data.verdict.toUpperCase()}</span> (${data.paired_count} paired examples)</div>
+    <table>
+      <tr><th>Metric</th><th>A</th><th>B</th><th>Diff (B−A)</th><th>95% CI / p95 Δ</th><th>Signal</th></tr>
+      ${qRows}
+      ${l ? `<tr><td>latency p50/p95 (ms)</td><td>${l.p50_a.toFixed(1)} / ${l.p95_a.toFixed(1)}</td><td>${l.p50_b.toFixed(1)} / ${l.p95_b.toFixed(1)}</td><td>${l.p50_diff.toFixed(1)} / ${l.p95_diff.toFixed(1)}</td><td>p95 ${l.p95_pct_change ?? "n/a"}%</td><td>—</td></tr>` : ""}
+      ${c ? `<tr><td>cost p50/p95 ($)</td><td>${c.p50_a.toFixed(5)} / ${c.p95_a.toFixed(5)}</td><td>${c.p50_b.toFixed(5)} / ${c.p95_b.toFixed(5)}</td><td>${c.p50_diff.toFixed(5)} / ${c.p95_diff.toFixed(5)}</td><td>p95 ${c.p95_pct_change ?? "n/a"}%</td><td>—</td></tr>` : ""}
+    </table>
+    ${(data.reasons || []).length ? `<ul>${data.reasons.map(r => `<li>${r}</li>`).join("")}</ul>` : ""}
+  `;
+}
+
+loadTraces();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{"group_key":"billing","input_data":{"question":"How do I cancel my subscription?"},"expected_output":{"must_include":["settings","billing","cancel"]}}
+{"group_key":"billing","input_data":{"question":"When do refunds show up?"},"expected_output":{"must_include":["5","10","business days"]}}
+{"group_key":"billing","input_data":{"question":"Can I switch from monthly to annual?"},"expected_output":{"must_include":["billing","annual","prorated"]}}
+{"group_key":"auth","input_data":{"question":"I forgot my password, what do I do?"},"expected_output":{"must_include":["reset","email","link"]}}
+{"group_key":"auth","input_data":{"question":"How do I enable 2FA?"},"expected_output":{"must_include":["security","two-factor","authenticator"]}}
+{"group_key":"auth","input_data":{"question":"My login keeps expiring every hour."},"expected_output":{"must_include":["cookies","session","browser"]}}
+{"group_key":"api","input_data":{"question":"What HTTP status means rate limited?"},"expected_output":{"must_include":["429"]}}
+{"group_key":"api","input_data":{"question":"How should I pass my API key?"},"expected_output":{"must_include":["header","authorization"]}}
+{"group_key":"api","input_data":{"question":"Does the API support idempotency?"},"expected_output":{"must_include":["idempotency","header","retry"]}}
+{"group_key":"api","input_data":{"question":"What is the max batch size for ingest?"},"expected_output":{"must_include":["500"]}}
