@@ -167,4 +167,7 @@ In production, adopting **LangSmith** (managed SaaS) or **Langfuse** (open-sourc
 
 ## Screenshots
 
-> *Add screenshots of your `http://localhost:8000` **Trace Tree** (`rag-notebook`) and **A/B Regression Gate (`FAIL`)** table here before pinning on GitHub.*
+> */langsmith-lite/screenshort/rag-Notebook.pngscreenshots of your `http://localhost:8000` **Trace Tree** (`rag-notebook`) and /langsmith-lite/screenshort/langsmith-lite tracer.png**A/B Regression Gate (`FAIL`)** table.*
+
+
+## Created by Anshu Sharma
